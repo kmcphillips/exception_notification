@@ -7,7 +7,7 @@ Gem::Specification.new do |s|
   s.version = ExceptionNotification::VERSION
   s.authors = ["Jamis Buck", "Josh Peek", "Sebastián Martínez", "Kevin McPhillips"]
   s.summary = "Exception notification for Ruby applications"
-  s.homepage = "https://kmcphillips.github.io/exception_notification/"
+  s.homepage = "https://github.com/kmcphillips/exception_notification"
   s.email = "github@kevinmcphillips.ca"
   s.license = "MIT"
   s.metadata = {"changelog_uri" => "https://github.com/kmcphillips/exception_notification/blob/master/CHANGELOG.rdoc"}
