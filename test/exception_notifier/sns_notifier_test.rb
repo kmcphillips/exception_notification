@@ -21,18 +21,6 @@ class SnsNotifierTest < ActiveSupport::TestCase
 
   # initialize
 
-  test "should display actual error before fixing" do
-    Aws::SNS::Client.any_instance.expects(:publish).with(
-      topic_arn: "topicARN",
-      message: nil,
-      subject: "[App Exception] - A RuntimeError occurred"
-    )
-
-    sns_notifier = ExceptionNotifier::SnsNotifier.new(@options)
-    exception = RuntimeError.new('lets see')
-    sns_notifier.call(exception)
-  end
-
   test "should initialize aws notifier with received params" do
     Aws::SNS::Client.expects(:new).with(
       region: "us-east",
@@ -71,6 +59,18 @@ class SnsNotifierTest < ActiveSupport::TestCase
   end
 
   # call
+
+  test "should send sns notification even with missing backtrace" do
+    Aws::SNS::Client.any_instance.expects(:publish).with(
+      topic_arn: "topicARN",
+      message: "A RuntimeError occured in background\nException: lets see\nHostname: example.com\nData: {}\n",
+      subject: "[App Exception] - A RuntimeError occurred"
+    )
+
+    sns_notifier = ExceptionNotifier::SnsNotifier.new(@options)
+    exception = RuntimeError.new('lets see')
+    sns_notifier.call(exception)
+  end
 
   test "should send a sns notification in background" do
     Aws::SNS::Client.any_instance.expects(:publish).with(
