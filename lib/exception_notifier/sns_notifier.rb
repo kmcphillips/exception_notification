@@ -61,7 +61,7 @@ module ExceptionNotifier
       text += "Hostname: #{Socket.gethostname}\n"
       text += "Data: #{data}\n"
 
-      return unless exception.backtrace
+      return text unless exception.backtrace
 
       formatted_backtrace = exception.backtrace.first(options[:backtrace_lines]).join("\n").to_s
       text + "Backtrace:\n#{formatted_backtrace}\n"
