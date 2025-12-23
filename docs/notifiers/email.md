@@ -89,6 +89,60 @@ end
 
 In the above case, `@document` and `@person` would be made available to the email renderer, allowing your new section(s) to access and display them. See the existing sections defined by the plugin for examples of how to write your own.
 
+##### view_path
+
+*String/Pathname, default: nil*
+
+By default, ExceptionNotification looks for email templates in two locations:
+
+1. `app/views/exception_notifier/` in your Rails application (highest priority)
+2. The gem's built-in templates (fallback)
+
+You can specify a custom base directory for templates using the `view_path` option. This is useful for organizing exception templates outside of `app/views` or sharing templates across multiple applications.
+
+**Important:** Templates must be organized in an `exception_notifier/` subdirectory within your custom view path, following Rails ActionMailer conventions. For example, if you set `view_path: "config/exception_templates"`, your templates should be placed in:
+
+```
+config/exception_templates/exception_notifier/
+  exception_notification.text.erb
+  exception_notification.html.erb
+  background_exception_notification.text.erb
+  background_exception_notification.html.erb
+  _request.text.erb
+  _session.text.erb
+  # ... other partials
+```
+
+**Template lookup priority:**
+
+1. `app/views/exception_notifier/` - Your app's overrides (highest priority)
+2. `view_path/exception_notifier/` - Custom view path
+3. Gem's default templates (lowest priority)
+
+**Configuration example:**
+
+```ruby
+Rails.application.config.middleware.use ExceptionNotification::Rack,
+                                        email: {
+                                          email_prefix: '[PREFIX] ',
+                                          sender_address: %{"notifier" <notifier@example.com>},
+                                          exception_recipients: %w{exceptions@example.com},
+                                          view_path: Rails.root.join("config/exception_templates")
+                                        }
+```
+
+**Path resolution:**
+
+- Absolute paths (starting with `/`) are used as-is
+- Relative paths are resolved relative to `Rails.root`
+- Both String and Pathname objects are accepted
+
+**Use cases:**
+
+- Organize exception templates in a dedicated directory (e.g., `config/exception_templates`)
+- Share common exception templates across multiple applications using an absolute path
+- Keep exception templates separate from regular application views
+
 ##### background_sections
 
 *Array of strings, default: %w(backtrace data)*

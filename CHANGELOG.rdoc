@@ -1,6 +1,7 @@
 == Unreleased
 
-nil
+* enhancements
+  * Added `view_path` configuration option for email notifier to specify custom template directories
 
 == 5.0.1
 
