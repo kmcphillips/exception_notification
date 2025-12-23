@@ -339,4 +339,58 @@ class EmailNotifierWithEnvTest < ActiveSupport::TestCase
 
     assert_equal "[ERROR]  (ZeroDivisionError) \"divided by 0\"", mail.subject
   end
+
+  test "should use custom view_path when specified" do
+    custom_path = File.expand_path("../../fixtures/custom_views", __FILE__)
+    email_notifier = ExceptionNotifier::EmailNotifier.new(
+      sender_address: %("Dummy Notifier" <dummynotifier@example.com>),
+      exception_recipients: %w[dummyexceptions@example.com],
+      view_path: custom_path
+    )
+
+    mail = email_notifier.call(@exception)
+
+    assert_includes mail.decode_body, "CUSTOM_VIEW_PATH_TEMPLATE"
+  end
+
+  test "should accept Pathname object for view_path" do
+    custom_path = Pathname.new(File.expand_path("../../fixtures/custom_views", __FILE__))
+    email_notifier = ExceptionNotifier::EmailNotifier.new(
+      sender_address: %("Dummy Notifier" <dummynotifier@example.com>),
+      exception_recipients: %w[dummyexceptions@example.com],
+      view_path: custom_path
+    )
+
+    mail = email_notifier.call(@exception)
+
+    assert_includes mail.decode_body, "CUSTOM_VIEW_PATH_TEMPLATE"
+  end
+
+  test "should handle non-existent view_path gracefully" do
+    email_notifier = ExceptionNotifier::EmailNotifier.new(
+      sender_address: %("Dummy Notifier" <dummynotifier@example.com>),
+      exception_recipients: %w[dummyexceptions@example.com],
+      view_path: "/non/existent/path"
+    )
+
+    # Should not raise an error, will use gem default templates
+    assert_nothing_raised do
+      mail = email_notifier.call(@exception)
+      assert_not_nil mail
+    end
+  end
+
+  test "should use gem default templates when view_path is nil" do
+    email_notifier = ExceptionNotifier::EmailNotifier.new(
+      sender_address: %("Dummy Notifier" <dummynotifier@example.com>),
+      exception_recipients: %w[dummyexceptions@example.com],
+      view_path: nil
+    )
+
+    mail = email_notifier.call(@exception)
+
+    # Should use default template (which doesn't have CUSTOM_VIEW_PATH_TEMPLATE marker)
+    assert_not_includes mail.decode_body, "CUSTOM_VIEW_PATH_TEMPLATE"
+    assert_includes mail.decode_body, "ZeroDivisionError"
+  end
 end

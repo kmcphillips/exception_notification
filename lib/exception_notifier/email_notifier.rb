@@ -22,7 +22,8 @@ module ExceptionNotifier
       email_headers: {},
       mailer_parent: "ActionMailer::Base",
       template_path: "exception_notifier",
-      deliver_with: nil
+      deliver_with: nil,
+      view_path: nil
     }.freeze
 
     module Mailer
@@ -42,13 +43,13 @@ module ExceptionNotifier
           append_view_path "#{File.dirname(__FILE__)}/views"
 
           def exception_notification(env, exception, options = {}, default_options = {})
-            load_custom_views
-
             @env = env
             @exception = exception
 
             env_options = env["exception_notifier.options"] || {}
             @options = default_options.merge(env_options).merge(options)
+
+            load_custom_views(@options)
 
             @kontroller = env["action_controller.instance"] || MissingController.new
             @request = ActionDispatch::Request.new(env)
@@ -62,10 +63,10 @@ module ExceptionNotifier
           end
 
           def background_exception_notification(exception, options = {}, default_options = {})
-            load_custom_views
-
             @exception = exception
             @options = default_options.merge(options).symbolize_keys
+
+            load_custom_views(@options)
             @backtrace = exception.backtrace || []
             @timestamp = Time.current
             @sections = @options[:background_sections]
@@ -146,10 +147,37 @@ module ExceptionNotifier
             mail
           end
 
-          def load_custom_views
-            return unless defined?(Rails) && Rails.respond_to?(:root)
+          def load_custom_views(options = {})
+            # Add custom view path if specified (lower priority)
+            if options[:view_path]
+              prepend_view_path(resolve_path(options[:view_path]))
+            end
 
-            prepend_view_path Rails.root.nil? ? "app/views" : "#{Rails.root}/app/views"
+            # Add Rails app views (highest priority - backward compatibility)
+            if defined?(Rails) && Rails.respond_to?(:root)
+              prepend_view_path Rails.root.nil? ? "app/views" : "#{Rails.root}/app/views"
+            end
+          end
+
+          def resolve_path(path)
+            require "pathname"
+            path = Pathname.new(path) unless path.is_a?(Pathname)
+
+            # Convert relative paths to absolute
+            if path.relative? && defined?(Rails) && Rails.root
+              path = Rails.root.join(path)
+            end
+
+            resolved = path.to_s
+
+            # Warn if path doesn't exist or isn't readable
+            unless File.directory?(resolved) && File.readable?(resolved)
+              if defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
+                Rails.logger.warn("[ExceptionNotification] View path not found or not readable: #{resolved}")
+              end
+            end
+
+            resolved
           end
 
           def maybe_call(maybe_proc)
